@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>TikTok Creator Balance</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: #fff;
+    font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+    overflow: hidden;
+  }
+
+  .pages { position: fixed; inset: 0; overflow: hidden; }
+
+  .page {
+    position: absolute; inset: 0;
+    overflow-y: auto; overflow-x: hidden;
+    display: none; flex-direction: column;
+    scrollbar-width: none; background: #fff;
+  }
+  .page::-webkit-scrollbar { display: none; }
+  .page.active { display: flex; }
+
+  .slide-in-right  { animation: siR .3s cubic-bezier(.25,.46,.45,.94) forwards; }
+  .slide-out-left  { animation: soL .3s cubic-bezier(.25,.46,.45,.94) forwards; }
+  .slide-in-left   { animation: siL .3s cubic-bezier(.25,.46,.45,.94) forwards; }
+  .slide-out-right { animation: soR .3s cubic-bezier(.25,.46,.45,.94) forwards; }
+
+  @keyframes siR { from{transform:translateX(100%);opacity:.8} to{transform:translateX(0);opacity:1} }
+  @keyframes soL { from{transform:translateX(0);opacity:1} to{transform:translateX(-25%);opacity:.6} }
+  @keyframes siL { from{transform:translateX(-25%);opacity:.6} to{transform:translateX(0);opacity:1} }
+  @keyframes soR { from{transform:translateX(0);opacity:1} to{transform:translateX(100%);opacity:.8} }
+
+  /* STATUS BAR */
+  .sb {
+    height: 48px; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 20px; flex-shrink: 0;
+  }
+  .sb-time { font-size: 15px; font-weight: 600; letter-spacing: -.2px; }
+  .sb-icons { display: flex; align-items: center; gap: 6px; }
+
+  /* NAV */
+  .nav {
+    display: flex; align-items: center;
+    padding: 2px 16px 10px; flex-shrink: 0;
+  }
+  .nav-back {
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; border-radius: 50%; transition: background .12s;
+  }
+  .nav-back:active { background: rgba(0,0,0,.08); }
+  .nav-title { flex: 1; text-align: center; font-size: 16px; font-weight: 600; }
+  .nav-action { font-size: 14px; font-weight: 600; cursor: pointer; min-width: 32px; text-align: right; }
+
+  .chevron { color: #c7c7cc; font-size: 20px; line-height: 1; }
+  .divider  { height: .5px; background: #f0f0f0; flex-shrink: 0; }
+
+  /* PAGE 1 */
+  #p1 { background: #f2f2f7; }
+
+  .p1-title-row {
+    background: #fff; display: flex; align-items: center; gap: 8px;
+    padding: 10px 16px 14px;
+  }
+  .p1-title { font-size: 22px; font-weight: 700; color: #000; }
+  .verified {
+    width: 22px; height: 22px; background: #20c073; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+
+  .bc {
+    margin: 12px 16px; background: #1a1a1a; border-radius: 18px;
+    padding: 20px; color: #fff; position: relative; overflow: hidden; cursor: pointer;
+  }
+  .bc::after {
+    content: ''; position: absolute; right: -24px; top: -24px;
+    width: 130px; height: 130px;
+    background: radial-gradient(circle, rgba(254,44,85,.25) 0%, transparent 70%);
+    border-radius: 50%; pointer-events: none;
+  }
+  .bc-lbl { font-size: 11.5px; color: #888; margin-bottom: 5px; }
+  .bc-amt { font-size: 34px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; margin-bottom: 22px; }
+  .bc-amt .pfx { font-size: 16px; font-weight: 600; color: #888; }
+  .bc-cr { display: flex; align-items: center; justify-content: space-between; }
+  .bc-cl { font-size: 11px; color: #888; margin-bottom: 3px; }
+  .bc-cv { display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 600; }
+  .coin-dot {
+    width: 18px; height: 18px; background: #f0a500; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700; color: #fff;
+  }
+  .get-coins {
+    font-size: 12px; color: #ccc; background: rgba(255,255,255,.12);
+    border: none; padding: 7px 13px; border-radius: 20px; cursor: pointer;
+    white-space: nowrap; font-family: inherit;
+  }
+
+  .sec-hdr {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px 8px; background: #f2f2f7;
+  }
+  .sec-title { font-size: 16px; font-weight: 700; color: #000; }
+  .sec-more  { font-size: 13px; color: #888; cursor: pointer; display: flex; align-items: center; gap: 3px; }
+
+  .clist { background: #fff; }
+  .crow {
+    display: flex; align-items: center; padding: 13px 16px;
+    border-bottom: .5px solid #f0f0f0; cursor: pointer; transition: background .1s;
+  }
+  .crow:active { background: #f5f5f5; }
+  .crow:last-child { border-bottom: none; }
+  .crow-icon {
+    width: 36px; height: 36px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; margin-right: 12px; flex-shrink: 0;
+  }
+  .crow-text { font-size: 15px; color: #000; flex: 1; }
+  .toggle {
+    width: 38px; height: 22px; background: #20c073; border-radius: 11px;
+    position: relative; cursor: pointer; flex-shrink: 0; margin-right: 8px;
+  }
+  .toggle::after {
+    content: ''; position: absolute; right: 3px; top: 3px;
+    width: 16px; height: 16px; background: #fff; border-radius: 50%;
+  }
+
+  /* PAGE 2 */
+  #p2 { background: #fff; }
+
+  .p2-hero { background: #000; padding: 20px 16px 40px; text-align: center; color: #fff; }
+  .p2-est {
+    display: flex; align-items: center; justify-content: center;
+    gap: 5px; font-size: 13px; color: rgba(255,255,255,.55); margin-bottom: 8px;
+  }
+  .p2-big { font-size: 44px; font-weight: 700; letter-spacing: -2px; line-height: 1; }
+  .p2-big .pfx { font-size: 22px; font-weight: 600; color: rgba(255,255,255,.55); }
+
+  .p2-card {
+    margin: -16px 16px 0; background: #fff;
+    border-radius: 16px; box-shadow: 0 4px 20px rgba(0,0,0,.1); overflow: hidden;
+  }
+  .p2-row {
+    display: flex; align-items: center; padding: 17px 16px;
+    border-bottom: .5px solid #f2f2f2; cursor: pointer;
+  }
+  .p2-row:last-child { border-bottom: none; }
+  .p2-rl { flex: 1; }
+  .p2-name { font-size: 15px; font-weight: 500; color: #000; }
+  .p2-sub  { font-size: 12px; color: #999; margin-top: 2px; }
+  .p2-rr   { text-align: right; margin-right: 10px; }
+  .p2-eur  { font-size: 15px; font-weight: 600; color: #000; }
+  .p2-usd  { font-size: 12px; color: #999; }
+
+  .p2-promo {
+    margin: 20px 16px; background: #fffbf0;
+    border: 1px solid #ffe8a0; border-radius: 14px;
+    padding: 16px; display: flex; align-items: flex-start; gap: 12px;
+  }
+  .p2-pi {
+    width: 46px; height: 46px; background: #ffd700; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; flex-shrink: 0;
+  }
+  .p2-pt { font-size: 14px; font-weight: 600; color: #000; margin-bottom: 4px; }
+  .p2-pb { font-size: 13px; color: #666; line-height: 1.5; }
+
+  /* PAGE 3 */
+  #p3 { background: #fff; }
+
+  .p3-wrap { text-align: center; padding: 28px 0 10px; }
+  .p3-big  { font-size: 80px; font-weight: 800; letter-spacing: -4px; color: #000; line-height: 1; }
+  .p3-avail { font-size: 13px; color: #aaa; margin-top: 8px; }
+
+  .w-btn {
+    display: block; width: calc(100% - 32px); margin: 18px auto 24px;
+    background: #fe2c55; color: #fff; border: none; border-radius: 8px;
+    padding: 14px; font-size: 16px; font-weight: 600;
+    cursor: pointer; font-family: inherit; transition: opacity .15s;
+  }
+  .w-btn:active { opacity: .85; }
+
+  .p3-menu { padding: 0 16px; }
+  .p3-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 0; border-bottom: .5px solid #f0f0f0; cursor: pointer;
+  }
+  .p3-row:last-child { border-bottom: none; }
+  .p3-rt { font-size: 15px; color: #000; }
+
+  .p3-footer { margin-top: auto; padding: 24px 16px 32px; font-size: 12px; color: #aaa; text-align: center; }
+  .p3-footer a { color: #333; font-weight: 500; text-decoration: none; }
+
+  /* PAGE 4 */
+  #p4 { background: #f2f2f7; }
+
+  .acct-sec { background: #fff; margin-bottom: 10px; }
+  .acct-hdr { font-size: 12px; color: #999; text-transform: uppercase; letter-spacing: .6px; padding: 12px 16px 6px; }
+  .acct-row { display: flex; align-items: flex-start; padding: 14px 16px; border-top: .5px solid #f0f0f0; }
+  .pp-logo {
+    width: 30px; height: 30px; background: #003087; border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; font-style: italic; color: #fff;
+    flex-shrink: 0; margin-right: 12px; margin-top: 2px;
+  }
+  .acct-info { flex: 1; }
+  .acct-email { font-size: 15px; font-weight: 500; color: #000; margin-bottom: 4px; }
+  .acct-meta  { font-size: 12px; color: #999; line-height: 1.7; }
+  .pri-tag {
+    background: #f0f0f0; color: #444; font-size: 12px; font-weight: 500;
+    padding: 3px 9px; border-radius: 5px; white-space: nowrap;
+    margin-left: 8px; margin-top: 2px; flex-shrink: 0;
+  }
+
+  .amt-sec { background: #fff; padding: 16px 16px 20px; margin-bottom: 10px; }
+  .amt-lbl { font-size: 13px; color: #999; font-weight: 500; margin-bottom: 10px; }
+  .amt-row { display: flex; align-items: center; gap: 6px; border-bottom: 1.5px solid #d0d0d0; padding-bottom: 8px; }
+  .amt-sym { font-size: 30px; font-weight: 300; color: #000; }
+  .amt-val { flex: 1; font-size: 30px; font-weight: 300; color: #000; min-height: 36px; display: flex; align-items: center; }
+  .amt-val.ph { color: #c0c0c0; }
+  .amt-clr {
+    width: 22px; height: 22px; background: #c7c7cc; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+
+  .wnow {
+    display: block; width: 100%; background: #e8e8e8; color: #aaa;
+    border: none; border-radius: 9px; padding: 14px; font-size: 16px;
+    font-weight: 600; margin-top: 16px; cursor: pointer; font-family: inherit;
+    transition: background .2s, color .2s;
+  }
+  .wnow.on { background: #fe2c55; color: #fff; }
+
+  /* NUMPAD */
+  .numpad { background: #d1d5db; padding: 6px 3px 28px; flex-shrink: 0; }
+  .np-row { display: flex; gap: 3px; margin-bottom: 3px; }
+  .npk {
+    flex: 1; height: 52px; background: #fff; border-radius: 8px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 1px 0 rgba(0,0,0,.22);
+    border: none; font-family: inherit; transition: background .05s; user-select: none;
+  }
+  .npk:active { background: #acb3bf; }
+  .npk.dk { background: #adb5bd; }
+  .npk.dk:active { background: #8d95a0; }
+  .np-n   { font-size: 22px; font-weight: 400; color: #000; line-height: 1; }
+  .np-abc { font-size: 9px; letter-spacing: .5px; color: #000; font-weight: 500; text-transform: uppercase; }
+  .np-ok  { font-size: 16px; font-weight: 600; color: #007aff; }
+  .np-del { font-size: 18px; color: #000; }
+  /* CONFETTI */
+  #confetti-canvas {
+    position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  }
+</style>
+</head>
+<body>
+<div class="pages">
+
+  <!-- PAGE 1 -->
+  <div class="page active" id="p1">
+    <div class="sb" style="background:#fff;">
+      <span class="sb-time" style="color:#000;">15:47</span>
+      <div class="sb-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx=".5" fill="#000"/><rect x="4.5" y="5" width="3" height="7" rx=".5" fill="#000"/><rect x="9" y="2" width="3" height="10" rx=".5" fill="#000"/><rect x="13.5" y="0" width="3" height="12" rx=".5" fill="#000"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 9.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z" fill="#000"/><path d="M3.2 6.8a6.8 6.8 0 019.6 0" stroke="#000" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M0.5 4.1a10.3 10.3 0 0115 0" stroke="#000" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+        <svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" stroke="#000" stroke-opacity=".35" fill="none"/><rect x="1.5" y="1.5" width="18" height="10" rx="2" fill="#000"/><path d="M23.5 4.5v4a2 2 0 000-4z" fill="#000" fill-opacity=".4"/></svg>
+      </div>
+    </div>
+    <div class="nav" style="background:#fff;">
+      <div class="nav-back"><svg width="9" height="16" viewBox="0 0 9 16"><path d="M8 1L1 8L8 15" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-title"></div>
+      <span style="font-size:13px;color:#555;font-weight:500;min-width:40px;text-align:right;">🌍 EUR</span>
+    </div>
+    <div class="p1-title-row">
+      <span class="p1-title">OnzeFootball Balance</span>
+      <div class="verified"><svg width="10" height="8" viewBox="0 0 10 8"><path d="M1 4L3.5 6.5L9 1" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    </div>
+    <div class="bc" onclick="go(2)">
+      <div class="bc-lbl">Estimated balance</div>
+      <div class="bc-amt"><span class="pfx">EUR</span>1,171.36</div>
+      <div class="bc-cr">
+        <div>
+          <div class="bc-cl">Coins</div>
+          <div class="bc-cv"><div class="coin-dot">¢</div>0</div>
+        </div>
+        <button class="get-coins">Get Coins</button>
+      </div>
+    </div>
+    <div class="sec-hdr">
+      <span class="sec-title">Monetization</span>
+      <span class="sec-more">See more <svg width="5" height="9" viewBox="0 0 5 9"><path d="M1 1L4 4.5L1 8" stroke="#888" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></span>
+    </div>
+    <div class="clist">
+      <div class="crow" onclick="go(2)">
+        <div class="crow-icon" style="background:#fff5f5;">🎁</div>
+        <span class="crow-text">Rewards</span>
+        <span class="chevron">›</span>
+      </div>
+    </div>
+    <div class="sec-hdr"><span class="sec-title">Services</span></div>
+    <div class="clist">
+      <div class="crow" onclick="go(3)">
+        <div class="crow-icon" style="background:#f0f5ff;">📋</div>
+        <span class="crow-text">Transactions</span>
+        <span class="chevron">›</span>
+      </div>
+      <div class="crow">
+        <div class="crow-icon" style="background:#f5f0ff;">🛡️</div>
+        <span class="crow-text">Identity Verification</span>
+        <div class="toggle" style="margin-left:auto;"></div>
+        <span class="chevron">›</span>
+      </div>
+      <div class="crow">
+        <div class="crow-icon" style="background:#fffbf0;">💬</div>
+        <span class="crow-text">Reviews &amp; Comments</span>
+        <span class="chevron">›</span>
+      </div>
+    </div>
+    <div style="height:32px;"></div>
+  </div>
+
+  <!-- PAGE 2 -->
+  <div class="page" id="p2">
+    <div class="sb" style="background:#000;">
+      <span class="sb-time" style="color:#fff;">15:47</span>
+      <div class="sb-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx=".5" fill="#fff"/><rect x="4.5" y="5" width="3" height="7" rx=".5" fill="#fff"/><rect x="9" y="2" width="3" height="10" rx=".5" fill="#fff"/><rect x="13.5" y="0" width="3" height="12" rx=".5" fill="#fff"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 9.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z" fill="#fff"/><path d="M3.2 6.8a6.8 6.8 0 019.6 0" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M0.5 4.1a10.3 10.3 0 0115 0" stroke="#fff" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+        <svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" stroke="#fff" stroke-opacity=".35" fill="none"/><rect x="1.5" y="1.5" width="18" height="10" rx="2" fill="#fff"/><path d="M23.5 4.5v4a2 2 0 000-4z" fill="#fff" fill-opacity=".4"/></svg>
+      </div>
+    </div>
+    <div class="p2-hero">
+      <div class="nav" style="background:transparent;padding-bottom:16px;">
+        <div class="nav-back" onclick="back(1)"><svg width="9" height="16" viewBox="0 0 9 16"><path d="M8 1L1 8L8 15" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="nav-title" style="color:#fff;">Balance</div>
+        <div style="width:32px;"></div>
+      </div>
+      <div class="p2-est">Estimated amount <svg width="13" height="13" viewBox="0 0 13 13"><circle cx="6.5" cy="6.5" r="5.5" stroke="rgba(255,255,255,.4)" stroke-width="1.1" fill="none"/><path d="M6.5 5.5v3.5M6.5 4v.5" stroke="rgba(255,255,255,.65)" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+      <div class="p2-big"><span class="pfx">EUR</span>1,171.36</div>
+    </div>
+    <div class="p2-card">
+      <div class="p2-row" onclick="go(3)">
+        <div class="p2-rl">
+          <div class="p2-name">Content Rewards</div>
+          <div class="p2-sub">Accumulated diamonds · 💎 6</div>
+        </div>
+        <div class="p2-rr"><div class="p2-eur">EUR0.02</div><div class="p2-usd">USD0.03</div></div>
+        <span class="chevron">›</span>
+      </div>
+      <div class="p2-row">
+        <div class="p2-rl"><div class="p2-name">Monthly Earnings</div></div>
+        <div class="p2-rr"><div class="p2-eur">EUR0.00</div><div class="p2-usd">USD0.00</div></div>
+        <span class="chevron">›</span>
+      </div>
+    </div>
+    <div class="p2-promo">
+      <div class="p2-pi">💰</div>
+      <div>
+        <div class="p2-pt">Earn more rewards</div>
+        <div class="p2-pb">Use the monetization program to discover the most beneficial advantages and programs for creators.</div>
+      </div>
+    </div>
+    <div style="height:32px;"></div>
+  </div>
+
+  <!-- PAGE 3 -->
+  <div class="page" id="p3">
+    <div class="sb" style="background:#fff;">
+      <span class="sb-time" style="color:#000;">15:47</span>
+      <div class="sb-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx=".5" fill="#000"/><rect x="4.5" y="5" width="3" height="7" rx=".5" fill="#000"/><rect x="9" y="2" width="3" height="10" rx=".5" fill="#000"/><rect x="13.5" y="0" width="3" height="12" rx=".5" fill="#000"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 9.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z" fill="#000"/><path d="M3.2 6.8a6.8 6.8 0 019.6 0" stroke="#000" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M0.5 4.1a10.3 10.3 0 0115 0" stroke="#000" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+        <svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" stroke="#000" stroke-opacity=".35" fill="none"/><rect x="1.5" y="1.5" width="18" height="10" rx="2" fill="#000"/><path d="M23.5 4.5v4a2 2 0 000-4z" fill="#000" fill-opacity=".4"/></svg>
+      </div>
+    </div>
+    <div class="nav" style="background:#fff;">
+      <div class="nav-back" onclick="back(1)"><svg width="9" height="16" viewBox="0 0 9 16"><path d="M8 1L1 8L8 15" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-title">Income +</div>
+      <div style="width:32px;"></div>
+    </div>
+    <div class="p3-wrap">
+      <div class="p3-big">€1,171.34</div>
+      <div class="p3-avail">Available balance</div>
+    </div>
+    <button class="w-btn" onclick="go(4); launchConfetti()">Withdraw</button>
+    <div class="divider"></div>
+    <div class="p3-menu">
+      <div class="p3-row"><span class="p3-rt">Transactions</span><span class="chevron">›</span></div>
+      <div class="p3-row"><span class="p3-rt">Withdrawal Method</span><span class="chevron">›</span></div>
+      <div class="p3-row"><span class="p3-rt">Tax Information</span><span class="chevron">›</span></div>
+    </div>
+    <div class="p3-footer">See our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a></div>
+  </div>
+
+  <!-- PAGE 4 -->
+  <div class="page" id="p4">
+    <div class="sb" style="background:#f2f2f7;">
+      <span class="sb-time" style="color:#000;">15:47</span>
+      <div class="sb-icons">
+        <svg width="17" height="12" viewBox="0 0 17 12"><rect x="0" y="8" width="3" height="4" rx=".5" fill="#000"/><rect x="4.5" y="5" width="3" height="7" rx=".5" fill="#000"/><rect x="9" y="2" width="3" height="10" rx=".5" fill="#000"/><rect x="13.5" y="0" width="3" height="12" rx=".5" fill="#000"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12"><path d="M8 9.5a1.5 1.5 0 110 3 1.5 1.5 0 010-3z" fill="#000"/><path d="M3.2 6.8a6.8 6.8 0 019.6 0" stroke="#000" stroke-width="1.5" stroke-linecap="round" fill="none"/><path d="M0.5 4.1a10.3 10.3 0 0115 0" stroke="#000" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+        <svg width="26" height="13" viewBox="0 0 26 13"><rect x=".5" y=".5" width="22" height="12" rx="3.5" stroke="#000" stroke-opacity=".35" fill="none"/><rect x="1.5" y="1.5" width="18" height="10" rx="2" fill="#000"/><path d="M23.5 4.5v4a2 2 0 000-4z" fill="#000" fill-opacity=".4"/></svg>
+      </div>
+    </div>
+    <div class="nav" style="background:#f2f2f7;">
+      <div class="nav-back" onclick="back(3)"><svg width="9" height="16" viewBox="0 0 9 16"><path d="M8 1L1 8L8 15" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-title">Withdrawal Account</div>
+      <span class="nav-action">+ Add</span>
+    </div>
+    <div class="acct-sec">
+      <div class="acct-hdr">Withdrawal Account</div>
+      <div class="acct-row">
+        <div class="pp-logo">P</div>
+        <div class="acct-info">
+          <div class="acct-email">PayPal (mou·····992@gmail.com)</div>
+          <div class="acct-meta">Minimum withdrawal: 1.00 EUR<br>Maximum withdrawal: 100,000.00 EUR<br>Funds should arrive within 1 business day</div>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;margin-left:8px;">
+          <span class="pri-tag">Primary · EUR</span>
+          <span class="chevron" style="margin-right:0;">›</span>
+        </div>
+      </div>
+    </div>
+    <div class="amt-sec">
+      <div class="amt-lbl">Amount</div>
+      <div class="amt-row">
+        <span class="amt-sym">€</span>
+        <div class="amt-val ph" id="amtD">0</div>
+        <div class="amt-clr" onclick="clr()"><svg width="8" height="8" viewBox="0 0 8 8"><path d="M1 1l6 6M7 1L1 7" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+      </div>
+      <button class="wnow" id="wnow" onclick="if(this.classList.contains('on')) launchConfetti()">Withdraw now</button>
+    </div>
+    <div class="numpad">
+      <div class="np-row">
+        <button class="npk" onclick="np('1')"><span class="np-n">1</span></button>
+        <button class="npk" onclick="np('2')"><span class="np-n">2</span><span class="np-abc">ABC</span></button>
+        <button class="npk" onclick="np('3')"><span class="np-n">3</span><span class="np-abc">DEF</span></button>
+      </div>
+      <div class="np-row">
+        <button class="npk" onclick="np('4')"><span class="np-n">4</span><span class="np-abc">GHI</span></button>
+        <button class="npk" onclick="np('5')"><span class="np-n">5</span><span class="np-abc">JKL</span></button>
+        <button class="npk" onclick="np('6')"><span class="np-n">6</span><span class="np-abc">MNO</span></button>
+      </div>
+      <div class="np-row">
+        <button class="npk" onclick="np('7')"><span class="np-n">7</span><span class="np-abc">PQRS</span></button>
+        <button class="npk" onclick="np('8')"><span class="np-n">8</span><span class="np-abc">TUV</span></button>
+        <button class="npk" onclick="np('9')"><span class="np-n">9</span><span class="np-abc">WXYZ</span></button>
+      </div>
+      <div class="np-row">
+        <button class="npk" onclick="np(',')"><span class="np-n" style="font-size:20px;">,</span></button>
+        <button class="npk" onclick="np('0')"><span class="np-n">0</span></button>
+        <button class="npk dk" onclick="del()"><span class="np-del">⌫</span></button>
+      </div>
+      <div class="np-row">
+        <button class="npk dk" style="flex:2;" onclick="back(3)"><span class="np-can">Cancel</span></button>
+        <button class="npk dk"><span class="np-ok">OK</span></button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<canvas id="confetti-canvas"></canvas>
+
+<script>
+  let cur = 1, raw = '';
+
+  function go(n) {
+    const f = document.getElementById('p'+cur), t = document.getElementById('p'+n);
+    f.style.display = t.style.display = 'flex';
+    t.classList.add('slide-in-right'); f.classList.add('slide-out-left');
+    setTimeout(() => { f.classList.remove('active','slide-out-left'); f.style.display=''; t.classList.remove('slide-in-right'); t.classList.add('active'); cur=n; }, 300);
+  }
+  function back(n) {
+    const f = document.getElementById('p'+cur), t = document.getElementById('p'+n);
+    f.style.display = t.style.display = 'flex';
+    t.classList.add('slide-in-left'); f.classList.add('slide-out-right');
+    setTimeout(() => { f.classList.remove('active','slide-out-right'); f.style.display=''; t.classList.remove('slide-in-left'); t.classList.add('active'); cur=n; }, 300);
+  }
+  function np(v) { if(v===','&&raw.includes(','))return; if(raw.length>=9)return; raw+=v; rend(); }
+  function del() { raw=raw.slice(0,-1); rend(); }
+  function clr() { raw=''; rend(); }
+  function rend() {
+    const el=document.getElementById('amtD'), btn=document.getElementById('wnow');
+    if(!raw||raw==='0'){el.textContent='0';el.classList.add('ph');}
+    else{el.textContent=raw;el.classList.remove('ph');}
+    btn.classList.toggle('on', parseFloat(raw.replace(',','.'))||0 >= 1);
+  }
+
+  /* ── CONFETTI ── */
+  const COLORS = ['#fe2c55','#25f4ee','#ffd700','#ff6b6b','#a8ff78','#78ffd6','#f7971e','#c471ed','#12c2e9'];
+
+  function launchConfetti() {
+    const canvas = document.getElementById('confetti-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+
+    const pieces = [];
+    const COUNT  = 160;
+
+    for (let i = 0; i < COUNT; i++) {
+      pieces.push({
+        x:  Math.random() * canvas.width,
+        y:  -20 - Math.random() * canvas.height * 0.5,
+        w:  6 + Math.random() * 8,
+        h:  10 + Math.random() * 8,
+        color: COLORS[Math.floor(Math.random() * COLORS.length)],
+        rotation: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.2,
+        vx: (Math.random() - 0.5) * 4,
+        vy: 3 + Math.random() * 5,
+        opacity: 1,
+        shape: Math.random() > 0.5 ? 'rect' : 'circle'
+      });
+    }
+
+    let startTime = null;
+    const DURATION = 3200;
+
+    function draw(ts) {
+      if (!startTime) startTime = ts;
+      const elapsed = ts - startTime;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      let alive = false;
+      for (const p of pieces) {
+        p.x  += p.vx;
+        p.y  += p.vy;
+        p.vy += 0.12; // gravity
+        p.rotation += p.rotSpeed;
+        if (elapsed > DURATION * 0.6) p.opacity = Math.max(0, p.opacity - 0.018);
+
+        if (p.y < canvas.height + 30 && p.opacity > 0) alive = true;
+
+        ctx.save();
+        ctx.globalAlpha = p.opacity;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === 'circle') {
+          ctx.beginPath();
+          ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        }
+        ctx.restore();
+      }
+
+      if (alive && elapsed < DURATION + 1000) {
+        requestAnimationFrame(draw);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    requestAnimationFrame(draw);
+  }
+</script>
+</body>
+</html>
